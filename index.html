@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kontrol Tabungan Mandiri</title>
+  <style>
+    :root{
+      --bg:#0f172a;         /* slate-900 */
+      --panel:#111827;      /* gray-900 */
+      --soft:#1f2937;       /* gray-800 */
+      --text:#e5e7eb;       /* gray-200 */
+      --muted:#9ca3af;      /* gray-400 */
+      --accent:#22c55e;     /* green-500 */
+      --accent-2:#3b82f6;   /* blue-500 */
+      --danger:#ef4444;     /* red-500 */
+      --warn:#f59e0b;       /* amber-500 */
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,var(--bg),#020617);color:var(--text)}
+    .wrap{max-width:980px;margin:40px auto;padding:0 16px}
+    header{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:20px}
+    .title{font-weight:800;font-size:clamp(18px,3.5vw,28px);letter-spacing:.3px}
+    .card{background:linear-gradient(180deg,var(--panel),#0b1220);border:1px solid #1f2937;border-radius:18px;padding:16px}
+    .grid{display:grid;gap:16px}
+    @media(min-width:900px){.grid-3{grid-template-columns:2fr 1.5fr 1fr}}
+    @media(min-width:900px){.grid-2{grid-template-columns:1.2fr .8fr}}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    input,button,select,textarea{font:inherit}
+    .input{width:100%;padding:12px 12px;border-radius:12px;border:1px solid #253046;background:#0b1220;color:var(--text)}
+    .input:focus{outline:none;border-color:#374151;box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+    .row{display:flex;gap:10px;align-items:end}
+    .btn{cursor:pointer;border:none;border-radius:12px;padding:12px 14px;font-weight:600;background:var(--accent-2);color:white;transition:transform .02s ease,opacity .2s}
+    .btn:active{transform:translateY(1px)}
+    .btn.secondary{background:#334155}
+    .btn.warn{background:var(--warn)}
+    .btn.danger{background:var(--danger)}
+    .muted{color:var(--muted)}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    .stat{background:var(--soft);border-radius:14px;padding:12px;border:1px solid #263142}
+    .stat .label{font-size:12px;color:var(--muted)}
+    .stat .value{font-size:18px;font-weight:800;margin-top:2px}
+    .progress{height:14px;background:#0b1220;border:1px solid #1f2a3c;border-radius:999px;overflow:hidden}
+    .bar{height:100%;background:linear-gradient(90deg,var(--accent),#10b981);width:0%}
+    canvas{width:100%;height:260px;background:#0b1220;border:1px solid #1e293b;border-radius:14px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;border-bottom:1px solid #253046;text-align:left}
+    th{font-size:12px;color:var(--muted);font-weight:600}
+    tr:hover td{background:#0b1528}
+    .right{text-align:right}
+    .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#0b1220;border:1px solid #1f2937;color:#cbd5e1;font-weight:700}
+    .fine{font-size:12px;color:var(--muted)}
+    .spacer{height:8px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">💰 Kontrol Tabungan Mandiri</div>
+      <button id="resetAll" class="btn secondary" title="Hapus semua data">Reset</button>
+    </header>
+
+    <!-- Target Section -->
+    <section class="card grid grid-2" aria-label="Atur Target Tabungan">
+      <div>
+        <label for="targetInput">Target Tabungan (Rp)</label>
+        <div class="row">
+          <input id="targetInput" class="input" type="number" inputmode="numeric" min="0" placeholder="contoh: 100000" />
+          <button id="saveTarget" class="btn">Simpan Target</button>
+        </div>
+        <div class="spacer"></div>
+        <div class="stats">
+          <div class="stat"><div class="label">Target</div><div id="statTarget" class="value">Rp 0</div></div>
+          <div class="stat"><div class="label">Terkumpul</div><div id="statSaved" class="value">Rp 0</div></div>
+          <div class="stat"><div class="label">Sisa</div><div id="statRemain" class="value">Rp 0</div></div>
+        </div>
+        <div class="spacer"></div>
+        <div class="progress" title="Progress menuju target">
+          <div id="progressBar" class="bar"></div>
+        </div>
+        <div class="fine" id="progressText">0% tercapai</div>
+      </div>
+      <div>
+        <label>Ringkasan</label>
+        <div class="chip">🎯 <span id="chipTarget">Rp 0</span></div>
+        <div class="chip">📈 <span id="chipProgress">0%</span></div>
+        <div class="chip" id="chipStatus">⌛ Menuju target…</div>
+      </div>
+    </section>
+
+    <div class="spacer"></div>
+
+    <!-- Input Tabungan Harian -->
+    <section class="card" aria-label="Input Tabungan Harian">
+      <div class="grid grid-3">
+        <div>
+          <label for="dateInput">Tanggal</label>
+          <input id="dateInput" class="input" type="date" />
+        </div>
+        <div>
+          <label for="amountInput">Nominal Tabungan (Rp)</label>
+          <input id="amountInput" class="input" type="number" inputmode="numeric" min="0" placeholder="misal: 10000" />
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <div class="row">
+            <button id="addSave" class="btn">+ Tambah</button>
+            <button id="quick10" class="btn warn" title="Tambah cepat 10.000">+10k</button>
+          </div>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <div class="fine">Ketika kamu menambah tabungan, kolom "Sisa" di atas akan otomatis menunjukkan berapa lagi yang diperlukan untuk mencapai target. 🎯</div>
+    </section>
+
+    <div class="spacer"></div>
+
+    <!-- Chart -->
+    <section class="card" aria-label="Grafik Tabungan">
+      <label>Grafik Perkembangan Tabungan (Kumulatif)</label>
+      <canvas id="chart" height="260"></canvas>
+    </section>
+
+    <div class="spacer"></div>
+
+    <!-- Tabel Riwayat -->
+    <section class="card" aria-label="Riwayat Tabungan">
+      <label>Riwayat Tabungan</label>
+      <div style="overflow:auto">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:140px">Tanggal</th>
+              <th class="right">Nominal</th>
+              <th class="right">Kumulatif</th>
+              <th style="width:90px">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="fine" style="text-align:center;margin:18px 0 40px">Data tersimpan otomatis di perangkat kamu (localStorage). Tidak ada server.
+    </footer>
+  </div>
+
+  <script>
+    // ===== Utils =====
+    const fmtIDR = (n)=> new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Math.max(0,Math.round(n||0)));
+    const byDate = (a,b)=> a.date.localeCompare(b.date);
+    const todayStr = ()=> new Date().toISOString().slice(0,10);
+
+    // ===== State & Storage =====
+    const KEY = 'saving-app-v1';
+    const state = { target: 0, entries: [] };
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(KEY);
+        if(raw){
+          const json = JSON.parse(raw);
+          state.target = Number(json.target)||0;
+          state.entries = Array.isArray(json.entries)? json.entries.map(e=>({id:e.id||crypto.randomUUID(), date:e.date, amount:Number(e.amount)||0})) : [];
+        }
+      }catch(e){ console.error('Load failed', e); }
+    }
+    function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+    // ===== DOM =====
+    const targetInput = document.querySelector('#targetInput');
+    const saveTargetBtn = document.querySelector('#saveTarget');
+    const statTarget = document.querySelector('#statTarget');
+    const statSaved = document.querySelector('#statSaved');
+    const statRemain = document.querySelector('#statRemain');
+    const chipTarget = document.querySelector('#chipTarget');
+    const chipProgress = document.querySelector('#chipProgress');
+    const chipStatus = document.querySelector('#chipStatus');
+    const progressBar = document.querySelector('#progressBar');
+    const progressText = document.querySelector('#progressText');
+    const dateInput = document.querySelector('#dateInput');
+    const amountInput = document.querySelector('#amountInput');
+    const addSaveBtn = document.querySelector('#addSave');
+    const quick10Btn = document.querySelector('#quick10');
+    const tableBody = document.querySelector('#tableBody');
+    const resetAllBtn = document.querySelector('#resetAll');
+    const canvas = document.querySelector('#chart');
+    const ctx = canvas.getContext('2d');
+
+    // ===== Rendering =====
+    function totals(){
+      const sorted = [...state.entries].sort(byDate);
+      let cum = 0;
+      const rows = sorted.map(e=>{ cum += e.amount; return {...e, cum}; });
+      return { total: cum, rows };
+    }
+
+    function renderStats(){
+      const { total } = totals();
+      const remain = Math.max(0, state.target - total);
+      const pct = state.target>0? Math.min(100, (total/state.target)*100) : 0;
+      statTarget.textContent = fmtIDR(state.target);
+      statSaved.textContent  = fmtIDR(total);
+      statRemain.textContent = fmtIDR(remain);
+      chipTarget.textContent = fmtIDR(state.target);
+      chipProgress.textContent = pct.toFixed(0)+"%";
+      progressBar.style.width = pct+"%";
+      progressText.textContent = pct.toFixed(0)+"% tercapai";
+      if(remain===0 && state.target>0){
+        chipStatus.textContent = '✅ Target tercapai! Mantap!';
+      } else {
+        chipStatus.textContent = `⌛ Sisa ${fmtIDR(remain)} lagi`;
+      }
+    }
+
+    function renderTable(){
+      const { rows } = totals();
+      tableBody.innerHTML = '';
+      if(rows.length===0){
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan=4; td.className='fine';
+        td.textContent = 'Belum ada data tabungan.';
+        tr.appendChild(td); tableBody.appendChild(tr); return;
+      }
+      rows.forEach((r)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.date}</td>
+          <td class="right">${fmtIDR(r.amount)}</td>
+          <td class="right">${fmtIDR(r.cum)}</td>
+          <td>
+            <button class="btn danger" data-del="${r.id}">Hapus</button>
+          </td>`;
+        tableBody.appendChild(tr);
+      });
+    }
+
+    function renderChart(){
+      // Resize canvas to actual CSS size for crispness
+      const dpi = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth * dpi;
+      const h = canvas.clientHeight * dpi;
+      canvas.width = w; canvas.height = h;
+
+      // Background
+      ctx.clearRect(0,0,w,h);
+      ctx.fillStyle = '#0b1220';
+      ctx.fillRect(0,0,w,h);
+
+      // Grid & axes
+      const pad = 40 * dpi;
+      const chartW = w - pad*1.2;
+      const chartH = h - pad*1.5;
+      const ox = pad*0.9, oy = h - pad*0.8;
+
+      const points = totals().rows.map(r=>r.cum);
+      const labels = state.entries.sort(byDate).map(e=>e.date);
+
+      const maxY = Math.max(state.target, ...points, 1000);
+      const niceMax = Math.pow(10, Math.floor(Math.log10(maxY)));
+      const top = Math.ceil(maxY / niceMax) * niceMax;
+
+      // axes
+      ctx.strokeStyle = '#1f2a3c';
+      ctx.lineWidth = 1 * dpi;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy); ctx.lineTo(ox, oy-chartH); // y-axis
+      ctx.moveTo(ox, oy); ctx.lineTo(ox+chartW, oy); // x-axis
+      ctx.stroke();
+
+      // horizontal grid & labels
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = `${12*dpi}px system-ui`;
+      const steps = 5;
+      for(let i=0;i<=steps;i++){
+        const yv = (top/steps)*i;
+        const y = oy - (yv/top)*chartH;
+        ctx.strokeStyle = '#162032';
+        ctx.beginPath();
+        ctx.moveTo(ox, y); ctx.lineTo(ox+chartW, y);
+        ctx.stroke();
+        ctx.fillText(fmtShort(yv), 8*dpi, y+4*dpi);
+      }
+
+      // target line
+      if(state.target>0){
+        const ty = oy - (state.target/top)*chartH;
+        ctx.strokeStyle = '#3b82f6';
+        ctx.setLineDash([6*dpi,6*dpi]);
+        ctx.beginPath();
+        ctx.moveTo(ox, ty); ctx.lineTo(ox+chartW, ty);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillText('Target', ox+6*dpi, ty-6*dpi);
+      }
+
+      if(points.length===0){
+        ctx.fillStyle = '#9ca3af';
+        ctx.fillText('Belum ada data untuk ditampilkan.', ox+10*dpi, oy-20*dpi);
+        return;
+      }
+
+      // line chart
+      const n = points.length;
+      const xStep = n>1 ? chartW/(n-1) : chartW;
+      ctx.lineWidth = 2.5*dpi;
+      ctx.strokeStyle = '#22c55e';
+      ctx.beginPath();
+      for(let i=0;i<n;i++){
+        const x = ox + xStep*i;
+        const y = oy - (points[i]/top)*chartH;
+        if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+
+      // points
+      ctx.fillStyle = '#10b981';
+      for(let i=0;i<n;i++){
+        const x = ox + xStep*i;
+        const y = oy - (points[i]/top)*chartH;
+        ctx.beginPath(); ctx.arc(x,y,3.5*dpi,0,Math.PI*2); ctx.fill();
+      }
+
+      // x labels (dates)
+      ctx.fillStyle = '#9ca3af';
+      ctx.textAlign = 'center';
+      for(let i=0;i<n;i++){
+        const x = ox + xStep*i;
+        const d = labels[i]?.slice(5); // show MM-DD
+        ctx.save();
+        ctx.translate(x, oy+16*dpi);
+        ctx.rotate(-Math.PI/6);
+        ctx.fillText(d || '', 0, 0);
+        ctx.restore();
+      }
+    }
+
+    function fmtShort(n){
+      if(n>=1_000_000_000) return (n/1_000_000_000).toFixed(1)+'M';
+      if(n>=1_000_000) return (n/1_000_000).toFixed(1)+'Jt';
+      if(n>=1_000) return (n/1_000).toFixed(1)+'Rb';
+      return String(n);
+    }
+
+    // ===== Actions =====
+    saveTargetBtn.addEventListener('click', ()=>{
+      const v = Number(targetInput.value);
+      if(!Number.isFinite(v) || v<=0){ alert('Masukkan target yang valid (> 0).'); return; }
+      state.target = Math.round(v);
+      save();
+      renderAll();
+    });
+
+    addSaveBtn.addEventListener('click', ()=> addEntry());
+    quick10Btn.addEventListener('click', ()=>{
+      if(!amountInput.value) amountInput.value = 10000; else amountInput.value = Number(amountInput.value)+10000;
+      addEntry();
+    });
+
+    function addEntry(){
+      const date = dateInput.value || todayStr();
+      const amount = Number(amountInput.value);
+      if(!Number.isFinite(amount) || amount<=0){ alert('Nominal harus lebih dari 0.'); return; }
+      state.entries.push({ id: crypto.randomUUID(), date, amount: Math.round(amount) });
+      state.entries.sort(byDate);
+      amountInput.value='';
+      save();
+      renderAll();
+      // scroll to top stats update feel
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    tableBody.addEventListener('click', (e)=>{
+      const id = e.target?.dataset?.del;
+      if(!id) return;
+      if(confirm('Hapus entri ini?')){
+        const idx = state.entries.findIndex(x=>x.id===id);
+        if(idx>=0){ state.entries.splice(idx,1); save(); renderAll(); }
+      }
+    });
+
+    resetAllBtn.addEventListener('click', ()=>{
+      if(confirm('Yakin ingin mereset semua data (target & riwayat)?')){
+        state.target = 0; state.entries = []; save(); renderAll();
+      }
+    });
+
+    // ===== Init =====
+    function renderAll(){
+      // ensure defaults
+      targetInput.value = state.target || '';
+      dateInput.value = dateInput.value || todayStr();
+      renderStats();
+      renderTable();
+      renderChart();
+    }
+
+    window.addEventListener('resize', renderChart);
+
+    load();
+    renderAll();
+  </script>
+</body>
+</html>
